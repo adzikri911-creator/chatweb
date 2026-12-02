@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ApexChat — Liquid Glass Messenger</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #050507;
+      color: #f5f5f7;
+      overflow-x: hidden;
+    }
+
+    /* Ambient monochrome orbs untuk memantulkan efek Liquid Glass */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.11) 0%, transparent 42%),
+        radial-gradient(circle at 85% 75%, rgba(255, 255, 255, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(160, 160, 175, 0.05) 0%, transparent 60%),
+        #050507;
+    }
+
+    .orb-1 {
+      position: absolute;
+      top: -8%;
+      left: -6%;
+      width: 340px;
+      height: 340px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 70%);
+      filter: blur(28px);
+      animation: floatOrb 14s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      position: absolute;
+      bottom: -10%;
+      right: -6%;
+      width: 380px;
+      height: 380px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 70%);
+      filter: blur(34px);
+      animation: floatOrb 18s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(24px, -20px) scale(1.07); }
+    }
+
+    /* Liquid Glass Surfaces */
+    .liquid-panel {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.025) 100%);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .liquid-bar {
+      background: rgba(18, 18, 22, 0.62);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .liquid-input {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .liquid-input:focus {
+      outline: none;
+      border-color: rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    /* Bubble Sent (Putih Kaca Cerah) */
+    .bubble-me {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(228, 228, 234, 0.88) 100%);
+      color: #09090b;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+    }
+
+    /* Bubble Received (Hitam Kaca Transparan) */
+    .bubble-them {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: #f4f4f5;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div class="ambient-bg">
+    <div class="orb-1"></div>
+    <div class="orb-2"></div>
+  </div>
+
+  <% if (!user) { %>
+    <!-- AUTH SCREEN (Username & Password Only) -->
+    <div class="relative z-10 flex min-h-screen items-center justify-center px-4 py-10">
+      <div class="liquid-panel w-full max-w-md rounded-3xl p-7 sm:p-8 space-y-6">
+        <div class="flex items-center gap-3.5">
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/25 bg-white/10 text-lg font-bold tracking-tight text-white shadow-inner">
+            AC
+          </div>
+          <div>
+            <h1 class="text-xl font-bold tracking-tight text-white">ApexChat</h1>
+            <p class="text-xs text-zinc-400">Pesan instan privat dengan tampilan Liquid Glass</p>
+          </div>
+        </div>
+
+        <% if (error) { %>
+          <div class="rounded-2xl border border-white/25 bg-white/10 px-4 py-3 text-xs text-white">
+            <%= error %>
+          </div>
+        <% } %>
+
+        <!-- Switch Login / Daftar -->
+        <div class="grid grid-cols-2 rounded-2xl border border-white/15 bg-black/40 p-1 text-xs">
+          <button type="button" id="btn-mode-login" onclick="switchAuth('login')"
+            class="rounded-xl bg-white py-2 font-semibold text-zinc-950 shadow transition">
+            Masuk
+          </button>
+          <button type="button" id="btn-mode-register" onclick="switchAuth('register')"
+            class="rounded-xl py-2 font-medium text-zinc-400 transition hover:text-white">
+            Daftar Baru
+          </button>
+        </div>
+
+        <form id="auth-form" action="/auth/login" method="POST" class="space-y-4">
+          <div>
+            <label class="mb-1.5 block text-xs font-medium text-zinc-300">Username</label>
+            <input type="text" name="username" required autocomplete="username"
+              placeholder="masukkan username (huruf kecil / angka)"
+              class="liquid-input w-full rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-500" />
+          </div>
+
+          <div>
+            <label class="mb-1.5 block text-xs font-medium text-zinc-300">Password</label>
+            <input type="password" name="password" required minlength="4" autocomplete="current-password"
+              placeholder="masukkan password"
+              class="liquid-input w-full rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-500" />
+          </div>
+
+          <button id="auth-submit" type="submit"
+            class="w-full rounded-2xl bg-white py-3 text-sm font-semibold text-zinc-950 shadow-lg transition hover:bg-zinc-200 active:scale-[0.99]">
+            Masuk ke Obrolan
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      function switchAuth(mode) {
+        const form = document.getElementById('auth-form');
+        const submit = document.getElementById('auth-submit');
+        const bLogin = document.getElementById('btn-mode-login');
+        const bReg = document.getElementById('btn-mode-register');
+
+        if (mode === 'register') {
+          form.action = '/auth/register';
+          submit.textContent = 'Buat Akun Sekarang';
+          bReg.className = 'rounded-xl bg-white py-2 font-semibold text-zinc-950 shadow transition';
+          bLogin.className = 'rounded-xl py-2 font-medium text-zinc-400 transition hover:text-white';
+        } else {
+          form.action = '/auth/login';
+          submit.textContent = 'Masuk ke Obrolan';
+          bLogin.className = 'rounded-xl bg-white py-2 font-semibold text-zinc-950 shadow transition';
+          bReg.className = 'rounded-xl py-2 font-medium text-zinc-400 transition hover:text-white';
+        }
+      }
+    </script>
+
+  <% } else { %>
+    <!-- WHATSAPP-LIKE LIQUID GLASS MESSENGER -->
+    <div class="relative z-10 mx-auto flex h-[100dvh] max-w-6xl p-0 sm:p-4">
+      <div class="liquid-panel flex h-full w-full overflow-hidden sm:rounded-3xl">
+
+        <!-- SIDEBAR: Daftar Chat & Pencarian Username -->
+        <aside id="sidebar-panel" class="flex h-full w-full flex-col border-r border-white/10 md:w-[360px] lg:w-[390px]">
+          <!-- Header Profil Saya -->
+          <div class="liquid-bar flex items-center justify-between border-b px-4 py-3.5">
+            <div class="flex items-center gap-3">
+              <div class="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/15 text-sm font-bold uppercase text-white">
+                <%= user.username.slice(0, 2) %>
+              </div>
+              <div>
+                <div class="text-sm font-semibold text-white">@<%= user.username %></div>
+                <div class="flex items-center gap-1.5 text-[11px] text-zinc-400">
+                  <span class="h-1.5 w-1.5 rounded-full bg-white"></span> Online
+                </div>
+              </div>
+            </div>
+
+            <form action="/auth/logout" method="POST">
+              <button type="submit" title="Keluar"
+                class="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/15 hover:text-white">
+                Keluar
+              </button>
+            </form>
+          </div>
+
+          <!-- Search Box Username -->
+          <div class="border-b border-white/10 p-3">
+            <div class="relative">
+              <input type="text" id="user-search-input"
+                placeholder="Cari username untuk mulai chat..."
+                class="liquid-input w-full rounded-2xl py-2.5 pl-9 pr-4 text-xs text-white placeholder-zinc-400" />
+              <svg class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Hasil Pencarian User (muncul saat mengetik) -->
+          <div id="search-results-box" class="hidden border-b border-white/10 bg-black/30 px-3 py-2">
+            <div class="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-wider text-zinc-400">Hasil Pencarian</div>
+            <div id="search-results-list" class="max-h-48 space-y-1 overflow-y-auto"></div>
+          </div>
+
+          <!-- Daftar Riwayat Chat -->
+          <div id="conversations-list" class="flex-1 divide-y divide-white/5 overflow-y-auto">
+            <div class="p-6 text-center text-xs text-zinc-400">Memuat percakapan...</div>
+          </div>
+        </aside>
+
+        <!-- CHAT AREA -->
+        <section id="chat-panel" class="hidden h-full flex-1 flex-col md:flex">
+          <!-- Placeholder sebelum pilih chat -->
+          <div id="empty-chat-state" class="flex h-full flex-col items-center justify-center p-8 text-center">
+            <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-3xl border border-white/20 bg-white/10 text-2xl font-bold text-white shadow-lg">
+              AC
+            </div>
+            <h2 class="text-lg font-semibold text-white">ApexChat Liquid Glass</h2>
+            <p class="mt-1.5 max-w-xs text-xs leading-relaxed text-zinc-400">
+              Cari username teman di kolom pencarian sebelah kiri untuk memulai obrolan baru.
+            </p>
+          </div>
+
+          <!-- Active Chat Room -->
+          <div id="active-chat-room" class="hidden h-full flex-col">
+            <!-- Header Lawan Bicara -->
+            <div class="liquid-bar flex items-center justify-between border-b px-4 py-3">
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="closeMobileChat()"
+                  class="rounded-xl border border-white/15 bg-white/5 p-2 text-zinc-200 md:hidden">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                  </svg>
+                </button>
+                <div id="partner-avatar" class="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/15 text-sm font-bold uppercase text-white">
+                  --
+                </div>
+                <div>
+                  <div id="partner-name" class="text-sm font-semibold text-white">@user</div>
+                  <div id="partner-status" class="text-[11px] text-zinc-400">offline</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Messages Container -->
+            <div id="messages-container" class="flex-1 space-y-2.5 overflow-y-auto p-4 sm:p-5"></div>
+
+            <!-- Input Kirim Pesan -->
+            <form id="send-message-form" class="liquid-bar flex items-center gap-2.5 border-t p-3">
+              <input type="text" id="message-input" autocomplete="off"
+                placeholder="Ketik pesan..."
+                class="liquid-input flex-1 rounded-2xl px-4 py-3 text-sm text-white placeholder-zinc-400" />
+              <button type="submit"
+                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-zinc-950 shadow-lg transition hover:bg-zinc-200 active:scale-95">
+                <svg class="h-4 w-4 translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"></path>
+                </svg>
+              </button>
+            </form>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <script>
+      const ME_ID = <%= user.id %>;
+      let activePartner = null;
+      let lastMessageId = 0;
+      let searchTimer = null;
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatTime(ts) {
+        if (!ts) return '';
+        const d = new Date(Number(ts));
+        return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      // ─── Search Users ───────────────────────────────────────────────────────
+      const searchInput = document.getElementById('user-search-input');
+      const searchBox = document.getElementById('search-results-box');
+      const searchList = document.getElementById('search-results-list');
+
+      searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        const q = searchInput.value.trim();
+        if (!q) {
+          searchBox.classList.add('hidden');
+          return;
+        }
+        searchTimer = setTimeout(async () => {
+          const res = await fetch(`/api/users/search?q=${encodeURIComponent(q)}`);
+          const data = await res.json();
+          if (!data.ok) return;
+
+          searchBox.classList.remove('hidden');
+          if (data.users.length === 0) {
+            searchList.innerHTML = `<div class="px-2 py-2 text-xs text-zinc-500">Username "@${escapeHtml(q)}" tidak ditemukan</div>`;
+            return;
+          }
+
+          searchList.innerHTML = data.users.map(u => `
+            <button type="button" onclick="openChat('${escapeHtml(u.username)}')"
+              class="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left transition hover:bg-white/10">
+              <div class="flex items-center gap-2.5">
+                <div class="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-xs font-bold uppercase text-white">
+                  ${escapeHtml(u.username.slice(0, 2))}
+                </div>
+                <span class="text-xs font-medium text-white">@${escapeHtml(u.username)}</span>
+              </div>
+              <span class="rounded-lg border border-white/15 px-2 py-0.5 text-[10px] text-zinc-300">Chat</span>
+            </button>
+          `).join('');
+        }, 250);
+      });
+
+      // ─── Load Conversations Sidebar ─────────────────────────────────────────
+      async function loadConversations() {
+        try {
+          const res = await fetch('/api/conversations');
+          const data = await res.json();
+          if (!data.ok) return;
+
+          const container = document.getElementById('conversations-list');
+          if (data.conversations.length === 0) {
+            container.innerHTML = `
+              <div class="p-8 text-center text-xs leading-relaxed text-zinc-400">
+                Belum ada riwayat chat.<br/>Ketik username teman di kolom pencarian atas untuk mulai chat.
+              </div>`;
+            return;
+          }
+
+          container.innerHTML = data.conversations.map(c => {
+            const isSelected = activePartner === c.partner_username;
+            const online = (data.now - Number(c.partner_last_seen || 0)) < 35000;
+            const prefix = Number(c.last_sender_id) === ME_ID ? 'Anda: ' : '';
+            return `
+              <button type="button" onclick="openChat('${escapeHtml(c.partner_username)}')"
+                class="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition ${isSelected ? 'bg-white/15' : 'hover:bg-white/5'}">
+                <div class="flex min-w-0 items-center gap-3">
+                  <div class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-xs font-bold uppercase text-white">
+                    ${escapeHtml(c.partner_username.slice(0, 2))}
+                    ${online ? '<span class="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-zinc-950 bg-white"></span>' : ''}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="truncate text-sm font-semibold text-white">@${escapeHtml(c.partner_username)}</div>
+                    <div class="truncate text-xs text-zinc-400">${prefix}${escapeHtml(c.last_message || '')}</div>
+                  </div>
+                </div>
+                <div class="flex shrink-0 flex-col items-end gap-1">
+                  <span class="text-[10px] text-zinc-400">${formatTime(c.last_time)}</span>
+                  ${Number(c.unread_count) > 0
+                    ? `<span class="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1.5 text-[10px] font-bold text-zinc-950">${c.unread_count}</span>`
+                    : ''}
+                </div>
+              </button>
+            `;
+          }).join('');
+        } catch {}
+      }
+
+      // ─── Open & Render Chat ─────────────────────────────────────────────────
+      async function openChat(username) {
+        activePartner = username;
+        lastMessageId = 0;
+
+        searchInput.value = '';
+        searchBox.classList.add('hidden');
+
+        // Mobile view toggle
+        document.getElementById('sidebar-panel').classList.add('hidden', 'md:flex');
+        const chatPanel = document.getElementById('chat-panel');
+        chatPanel.classList.remove('hidden');
+        chatPanel.classList.add('flex');
+
+        document.getElementById('empty-chat-state').classList.add('hidden');
+        const room = document.getElementById('active-chat-room');
+        room.classList.remove('hidden');
+        room.classList.add('flex');
+
+        document.getElementById('partner-avatar').textContent = username.slice(0, 2);
+        document.getElementById('partner-name').textContent = '@' + username;
+        document.getElementById('messages-container').innerHTML = '';
+
+        await fetchMessages(true);
+        await loadConversations();
+        document.getElementById('message-input').focus();
+      }
+
+      function closeMobileChat() {
+        activePartner = null;
+        document.getElementById('sidebar-panel').classList.remove('hidden');
+        const chatPanel = document.getElementById('chat-panel');
+        chatPanel.classList.add('hidden');
+        chatPanel.classList.remove('flex');
+      }
+
+      function appendMessageBubble(m) {
+        const box = document.getElementById('messages-container');
+        if (document.getElementById(`msg-${m.id}`)) return;
+
+        const isMe = Number(m.sender_id) === ME_ID;
+        const wrapper = document.createElement('div');
+        wrapper.id = `msg-${m.id}`;
+        wrapper.className = `flex ${isMe ? 'justify-end' : 'justify-start'}`;
+
+        wrapper.innerHTML = `
+          <div class="max-w-[78%] sm:max-w-[68%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${isMe ? 'bubble-me rounded-br-sm' : 'bubble-them rounded-bl-sm'}">
+            <div class="whitespace-pre-wrap break-words">${escapeHtml(m.content)}</div>
+            <div class="mt-1 text-right text-[10px] ${isMe ? 'text-zinc-600' : 'text-zinc-400'}">
+              ${formatTime(m.created_at)}
+            </div>
+          </div>
+        `;
+        box.appendChild(wrapper);
+      }
+
+      async function fetchMessages(scrollBottom = false) {
+        if (!activePartner) return;
+        try {
+          const res = await fetch(`/api/messages/${encodeURIComponent(activePartner)}?after=${lastMessageId}`);
+          const data = await res.json();
+          if (!data.ok) return;
+
+          document.getElementById('partner-status').textContent = data.partner.online ? 'online' : 'offline';
+
+          if (data.messages.length > 0) {
+            const box = document.getElementById('messages-container');
+            const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+
+            for (const m of data.messages) {
+              appendMessageBubble(m);
+              if (Number(m.id) > lastMessageId) lastMessageId = Number(m.id);
+            }
+
+            if (scrollBottom || nearBottom) {
+              box.scrollTop = box.scrollHeight;
+            }
+          }
+        } catch {}
+      }
+
+      // ─── Send Message ───────────────────────────────────────────────────────
+      document.getElementById('send-message-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!activePartner) return;
+
+        const input = document.getElementById('message-input');
+        const content = input.value.trim();
+        if (!content) return;
+
+        input.value = '';
+        const res = await fetch('/api/messages/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to: activePartner, content })
+        });
+        const data = await res.json();
+        if (data.ok && data.message) {
+          appendMessageBubble(data.message);
+          if (Number(data.message.id) > lastMessageId) lastMessageId = Number(data.message.id);
+          const box = document.getElementById('messages-container');
+          box.scrollTop = box.scrollHeight;
+          loadConversations();
+        }
+      });
+
+      // Polling tiap 2 detik agar pesan masuk otomatis
+      loadConversations();
+      setInterval(() => {
+        loadConversations();
+        if (activePartner) fetchMessages(false);
+      }, 2000);
+    </script>
+  <% } %>
+</body>
+</html>
